@@ -2,6 +2,14 @@ return {
 	{
 		"ibhagwan/fzf-lua",
 		cmd = "FzfLua",
+		init = function()
+			---@diagnostic disable-next-line: duplicate-set-field
+			vim.ui.select = function(...)
+				require("lazy").load({ plugins = { "fzf-lua" } })
+				require("fzf-lua").register_ui_select()
+				return vim.ui.select(...)
+			end
+		end,
 		config = function()
 			local fzf = require("fzf-lua")
 			fzf.setup({

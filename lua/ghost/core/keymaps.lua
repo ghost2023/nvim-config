@@ -137,10 +137,14 @@ opts.desc = "Show cursor diagnostics"
 keymap.set("n", "<leader>d", "<cmd>Lspsaga show_line_diagnostics<CR>", opts)
 
 opts.desc = "Go to previous diagnostic"
-keymap.set("n", "[d", function() vim.diagnostic.jump({ count = -1, float = true }) end, opts) -- jump to previous diagnostic in buffer
+keymap.set("n", "[d", function()
+	vim.diagnostic.jump({ count = -1, float = true })
+end, opts) -- jump to previous diagnostic in buffer
 
 opts.desc = "Go to next diagnostic"
-keymap.set("n", "]d", function() vim.diagnostic.jump({ count = 1, float = true }) end, opts) -- jump to next diagnostic in buffer
+keymap.set("n", "]d", function()
+	vim.diagnostic.jump({ count = 1, float = true })
+end, opts) -- jump to next diagnostic in buffer
 
 opts.desc = "Toggle DBUI"
 keymap.set("n", "<leader>p", "<cmd>Dbee<CR>", opts) -- show documentation for what is under cursor
@@ -148,7 +152,7 @@ keymap.set("n", "<leader>p", "<cmd>Dbee<CR>", opts) -- show documentation for wh
 opts.desc = "Hover Doc"
 vim.keymap.set("n", "K", "<cmd>Lspsaga hover_doc<CR>")
 opts.desc = "Restart LSP"
-keymap.set("n", "<leader>ls", ":LspRestart<CR>", opts) -- mapping to restart lsp if necessary
+keymap.set("n", "<leader>ls", ":lsp restart<CR>", opts) -- mapping to restart lsp if necessary
 
 -- file tree
 keymap.set("n", "<M-e>", "<cmd>NvimTreeToggle<CR>", { desc = "Toggle file explorer" }) -- toggle file explorer
