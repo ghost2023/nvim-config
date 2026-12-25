@@ -71,6 +71,9 @@ keymap.set("n", "<leader>fh", function()
 	require("ghost.hotspots").pick()
 end, { desc = "Most changed files (hotspots)" })
 keymap.set("n", "<leader>fk", "<cmd>FzfLua keymaps<CR>", { desc = "Search all keymaps" })
+keymap.set("n", "<leader>fd", function()
+	require("ghost.find-path").pick()
+end, { desc = "Find a file or folder, show it in the tree" })
 keymap.set("n", "<leader>fr", "<cmd>FzfLua oldfiles<CR>", { desc = "Recent files" })
 
 -- lsp symbols

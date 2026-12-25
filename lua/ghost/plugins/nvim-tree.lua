@@ -36,7 +36,8 @@ return {
 				},
 			},
 			filters = {
-				custom = { ".DS_Store", "node_modules", ".git" },
+				-- These are patterns: a bare ".git" also hides .gitignore, .github and digits.ts.
+				custom = { [[^\.DS_Store$]], "^node_modules$", [[^\.git$]] },
 				git_ignored = false,
 			},
 		})
