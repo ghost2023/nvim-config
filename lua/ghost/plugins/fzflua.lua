@@ -12,6 +12,7 @@ return {
 		end,
 		config = function()
 			local fzf = require("fzf-lua")
+			local with_line = require("ghost.line-query").enrich
 			fzf.setup({
 				fzf_opts = { ["--cycle"] = true },
 				winopts = {
@@ -40,7 +41,11 @@ return {
 					"tsconfig.tsbuildinfo",
 				},
 				grep = {},
+				oldfiles = { enrich = with_line },
+				buffers = { enrich = with_line },
+				git = { files = { enrich = with_line }, status = { enrich = with_line } },
 				files = {
+					enrich = with_line,
 					prompt = " ",
 					cwd_prompt = false,
 					previewer = "",

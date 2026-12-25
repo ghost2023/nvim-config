@@ -119,6 +119,7 @@ end
 function M.pick()
 	local cwd = vim.fn.getcwd()
 	local fzf = require("fzf-lua")
+	local line_query = require("ghost.line-query")
 
 	local function with_path(fn)
 		return function(selected)
@@ -131,6 +132,7 @@ function M.pick()
 	fzf.fzf_exec(search_command(cwd), {
 		cwd = cwd,
 		prompt = "Find in tree> ",
+		enrich = line_query.enrich,
 		previewer = previewer(cwd),
 		winopts = { width = 0.85, height = 0.80, preview = { horizontal = "right:45%" } },
 		fzf_opts = {
@@ -141,8 +143,13 @@ function M.pick()
 		actions = {
 			["enter"] = with_path(M.reveal),
 			["ctrl-o"] = with_path(function(path)
+				local line = line_query.line(fzf.get_info().last_query)
 				if M.reveal(path) and vim.fn.isdirectory(path) == 0 then
 					require("nvim-tree.api").node.open.edit()
+					if line then
+						vim.api.nvim_win_set_cursor(0, { math.min(tonumber(line), vim.api.nvim_buf_line_count(0)), 0 })
+						vim.cmd("normal! zz")
+					end
 				end
 			end),
 			["ctrl-g"] = with_path(function(path)
