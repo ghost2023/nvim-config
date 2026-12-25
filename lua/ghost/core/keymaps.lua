@@ -192,4 +192,6 @@ vim.api.nvim_set_keymap("s", "<C-d>", "<Plug>luasnip-next-choice", {})
 vim.api.nvim_set_keymap("i", "<C-f>", "<Plug>luasnip-prev-choice", {})
 vim.api.nvim_set_keymap("s", "<C-f>", "<Plug>luasnip-prev-choice", {})
 
-keymap.set("n", "<leader>ol", "<cmd>Lspsaga outline<CR>", { desc = "Outline of this file" })
+keymap.set("n", "<leader>ol", function()
+	require("ghost.outline").toggle()
+end, { desc = "Outline of this file" })
