@@ -7,13 +7,14 @@
 local M = {}
 
 local SERVER = "tsc"
-local MAX_DIRS = 5000
+local MAX_DIRS = 20000
 local INTERVAL = 500 -- ms; an agent writing many files causes at most two updates a second
+local BATCH = 200 -- files looked at in one go while starting, so a huge project doesn't freeze the screen
 local EXTENSIONS =
 	{ ts = true, tsx = true, mts = true, cts = true, js = true, jsx = true, mjs = true, cjs = true, json = true }
 local CREATED, CHANGED, DELETED = 1, 2, 3
 
----@type table<string, { files: table<string, true>, dirs: table<string, uv.uv_fs_event_t>, changed: table<string, true>, timer: uv.uv_timer_t }>
+---@type table<string, { files: table<string, true>, dirs: table<string, uv.uv_fs_event_t>, dir_count: integer, changed: table<string, true>, timer: uv.uv_timer_t, warned: boolean? }>
 local projects = {}
 
 local function is_source(path)
@@ -53,36 +54,59 @@ end
 
 local update
 
-local function watch_dir(root, dir)
+-- Look at `path` in the next update
+local function mark(root, path)
 	local project = projects[root]
-	if project.dirs[dir] or vim.tbl_count(project.dirs) >= MAX_DIRS then
-		return
-	end
-	local watcher = assert(vim.uv.new_fs_event())
-	local ok = watcher:start(dir, {}, function(err, name)
-		if err or not name or projects[root] ~= project then
-			return
-		end
-		project.changed[dir .. "/" .. name] = true
-		if not project.timer:is_active() then
-			project.timer:start(
-				INTERVAL,
-				0,
-				vim.schedule_wrap(function()
-					update(root)
-				end)
-			)
-		end
-	end)
-	if ok then
-		project.dirs[dir] = watcher
-	else
-		watcher:close()
+	project.changed[path] = true
+	if not project.timer:is_active() then
+		project.timer:start(
+			INTERVAL,
+			0,
+			vim.schedule_wrap(function()
+				update(root)
+			end)
+		)
 	end
 end
 
--- Ask git which files there are, watch new folders, and report what came and went.
-local function scan(root, on_done)
+local function unwatch_dir(project, dir)
+	project.dirs[dir]:close()
+	project.dirs[dir] = nil
+	project.dir_count = project.dir_count - 1
+end
+
+local function watch_dir(root, dir)
+	local project = projects[root]
+	if project.dirs[dir] then
+		return
+	end
+	local watcher = assert(vim.uv.new_fs_event())
+	local ok = project.dir_count < MAX_DIRS
+		and watcher:start(dir, {}, function(err, name)
+			if not err and name and projects[root] == project then
+				mark(root, dir .. "/" .. name)
+			end
+		end)
+	if ok then
+		project.dirs[dir] = watcher
+		project.dir_count = project.dir_count + 1
+		return
+	end
+	watcher:close()
+	if not project.warned and vim.uv.fs_stat(dir) then
+		project.warned = true
+		vim.notify(
+			("Too many folders to watch them all (%d). Counts and errors can be out of date after changes made outside Neovim; <leader>ls restarts the server."):format(
+				project.dir_count
+			),
+			vim.log.levels.WARN,
+			{ title = "watch" }
+		)
+	end
+end
+
+-- Once, at the start: ask git which files there are, and watch their folders.
+local function scan(root)
 	vim.system(
 		{ "git", "ls-files", "--cached", "--others", "--exclude-standard", "-z" },
 		{ cwd = root },
@@ -94,35 +118,63 @@ local function scan(root, on_done)
 			if out.code ~= 0 then
 				return stop(root) -- not a git repository
 			end
-			local files, changes = {}, {}
 			watch_dir(root, root)
-			for name in out.stdout:gmatch("[^%z]+") do
-				local path = root .. "/" .. name
-				if is_source(path) and vim.uv.fs_stat(path) then
-					files[path] = true
-					if not project.files[path] then
-						changes[#changes + 1] = { uri = vim.uri_from_fname(path), type = CREATED }
+			local next_name = out.stdout:gmatch("[^%z]+")
+			local function batch()
+				if projects[root] ~= project then
+					return
+				end
+				for _ = 1, BATCH do
+					local name = next_name()
+					if not name then
+						return
 					end
-					local dir = vim.fs.dirname(path)
-					while #dir > #root and not project.dirs[dir] do
-						watch_dir(root, dir)
-						dir = vim.fs.dirname(dir)
+					local path = root .. "/" .. name
+					if is_source(path) and vim.uv.fs_stat(path) then
+						project.files[path] = true
+						local dir = vim.fs.dirname(path)
+						while #dir > #root and not project.dirs[dir] do
+							watch_dir(root, dir)
+							dir = vim.fs.dirname(dir)
+						end
+					end
+				end
+				vim.defer_fn(batch, 1)
+			end
+			batch()
+		end)
+	)
+end
+
+-- New files and folders: skip what git ignores, watch the folders, look inside them.
+local function add(root, paths, on_done)
+	vim.system(
+		{ "git", "check-ignore", "-z", "--stdin" },
+		{ cwd = root, stdin = table.concat(paths, "\0") .. "\0" },
+		vim.schedule_wrap(function(out)
+			local project = projects[root]
+			if not project then
+				return
+			end
+			local ignored, created = {}, {}
+			for path in (out.stdout or ""):gmatch("[^%z]+") do
+				ignored[path] = true
+			end
+			for _, path in ipairs(paths) do
+				local stat = not ignored[path] and vim.uv.fs_stat(path)
+				if stat and stat.type ~= "directory" then
+					project.files[path] = true
+					created[#created + 1] = { uri = vim.uri_from_fname(path), type = CREATED }
+				elseif stat and not vim.uv.fs_stat(path .. "/.git") then -- not another repo or worktree
+					watch_dir(root, path) -- first, so nothing created meanwhile is missed
+					for name in vim.fs.dir(path) do
+						if not project.files[path .. "/" .. name] then
+							mark(root, path .. "/" .. name)
+						end
 					end
 				end
 			end
-			for path in pairs(project.files) do
-				if not files[path] then
-					changes[#changes + 1] = { uri = vim.uri_from_fname(path), type = DELETED }
-				end
-			end
-			for dir, watcher in pairs(project.dirs) do
-				if not vim.uv.fs_stat(dir) then
-					watcher:close()
-					project.dirs[dir] = nil
-				end
-			end
-			project.files = files
-			on_done(changes)
+			on_done(created)
 		end)
 	)
 end
@@ -132,25 +184,39 @@ function update(root)
 	if not project then
 		return
 	end
-	local paths, changes, rescan = project.changed, {}, false
+	local paths, changes, new = project.changed, {}, {}
 	project.changed = {}
+	local function check(path, stat)
+		changes[#changes + 1] = { uri = vim.uri_from_fname(path), type = stat and CHANGED or DELETED }
+		project.files[path] = stat and true or nil
+	end
 	for path in pairs(paths) do
 		local stat = vim.uv.fs_stat(path)
-		if project.files[path] and stat then
-			changes[#changes + 1] = { uri = vim.uri_from_fname(path), type = CHANGED }
-		elseif
-			project.files[path]
-			or project.dirs[path]
-			or (stat and (stat.type == "directory" or is_source(path)))
-		then
-			rescan = true
+		if project.files[path] then
+			check(path, stat)
+		elseif project.dirs[path] then -- deleted, moved, or replaced by another with the same name
+			local inside = path .. "/"
+			for dir in pairs(project.dirs) do
+				if dir == path or vim.startswith(dir, inside) then
+					unwatch_dir(project, dir)
+				end
+			end
+			for file in pairs(project.files) do
+				if vim.startswith(file, inside) then
+					check(file, vim.uv.fs_stat(file))
+				end
+			end
+		end
+		local wanted = stat and (is_source(path) or (stat.type == "directory" and vim.fs.basename(path) ~= ".git"))
+		if wanted and not project.files[path] then
+			new[#new + 1] = path
 		end
 	end
-	if not rescan then
+	if #new == 0 then
 		return notify(root, changes)
 	end
-	scan(root, function(more)
-		notify(root, vim.list_extend(changes, more))
+	add(root, new, function(created)
+		notify(root, vim.list_extend(changes, created))
 	end)
 end
 
@@ -160,8 +226,8 @@ local function start(client)
 	if not root or projects[root] or watched then -- on macOS Neovim does this itself
 		return
 	end
-	projects[root] = { files = {}, dirs = {}, changed = {}, timer = assert(vim.uv.new_timer()) }
-	scan(root, function() end)
+	projects[root] = { files = {}, dirs = {}, dir_count = 0, changed = {}, timer = assert(vim.uv.new_timer()) }
+	scan(root)
 end
 
 function M.setup()
