@@ -156,7 +156,7 @@ local function add(root, paths, on_done)
 			if not project then
 				return
 			end
-			local ignored, created = {}, {}
+			local ignored, created, found = {}, {}, false
 			for path in (out.stdout or ""):gmatch("[^%z]+") do
 				ignored[path] = true
 			end
@@ -169,12 +169,16 @@ local function add(root, paths, on_done)
 					watch_dir(root, path) -- first, so nothing created meanwhile is missed
 					for name in vim.fs.dir(path) do
 						if not project.files[path .. "/" .. name] then
-							mark(root, path .. "/" .. name)
+							project.changed[path .. "/" .. name] = true
+							found = true
 						end
 					end
 				end
 			end
 			on_done(created)
+			if found and projects[root] == project then
+				update(root) -- straight away, or every nested folder would add a delay
+			end
 		end)
 	)
 end
