@@ -1,26 +1,31 @@
 return {
-  "williamboman/mason.nvim",
-  cmd = "Mason",
-  dependencies = {
-    "williamboman/mason-lspconfig.nvim",
-    "WhoIsSethDaniel/mason-tool-installer.nvim",
-  },
-  config = function()
-    -- import mason
-    local mason = require("mason")
+	"williamboman/mason.nvim",
+	cmd = { "Mason", "MasonInstall", "MasonUninstall", "MasonUpdate", "MasonLog" },
+	dependencies = {
+		"williamboman/mason-lspconfig.nvim",
+	},
+	config = function()
+		require("mason").setup({
+			ui = {
+				icons = {
+					package_installed = "✓",
+					package_pending = "➜",
+					package_uninstalled = "✗",
+				},
+			},
+		})
 
-    local mason_tool_installer = require("mason-tool-installer")
-
-    -- enable mason and configure icons
-    mason.setup({
-      ui = {
-        icons = {
-          package_installed = "✓",
-          package_pending = "➜",
-          package_uninstalled = "✗",
-        },
-      },
-    })
-
-  end,
+		-- Tools that are not language servers (those are listed in lspconfig.lua).
+		-- Checked a little after startup so it never delays opening a file.
+		vim.defer_fn(function()
+			local registry = require("mason-registry")
+			for _, name in ipairs({ "js-debug-adapter" }) do
+				if not registry.is_installed(name) then
+					registry.refresh(function()
+						registry.get_package(name):install()
+					end)
+				end
+			end
+		end, 3000)
+	end,
 }

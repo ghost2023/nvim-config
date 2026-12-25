@@ -1,4 +1,6 @@
 require("ghost.core.keymaps")
 require("ghost.core.options")
+require("ghost.core.autocmds")
+require("ghost.nav")
 require("ghost.core.misc")
 require("ghost.core.predefined-macros")

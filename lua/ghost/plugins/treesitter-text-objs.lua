@@ -79,6 +79,9 @@ return {
 					query, group = capture[1], capture[2]
 				end
 				vim.keymap.set({ "n", "x", "o" }, lhs, function()
+					if vim.wo.diff and lhs:find("[cC]$") then
+						return vim.cmd.normal({ vim.v.count1 .. lhs, bang = true })
+					end
 					move[fn](query, group)
 				end, { desc = fn .. " " .. query })
 			end

@@ -18,13 +18,11 @@ api.nvim_create_user_command("AutoSave", function()
   api.nvim_buf_set_var(buf, "autosave_queued", false)
   api.nvim_buf_set_var(buf, "autosave_block", false)
 
+  api.nvim_clear_autocmds({ group = autosave, buffer = buf })
   api.nvim_create_autocmd({ "InsertLeave", "TextChanged", "TextChangedI" }, {
-    pattern = "*",
+    buffer = buf,
     group = autosave,
-    callback = function(ctx)
-      if ctx.buf ~= buf then
-        return
-      end
+    callback = function()
       local this_enabled = api.nvim_buf_get_var(buf, "auto_save_enabled")
 
       if not this_enabled or not vim.bo.modified then
@@ -34,7 +32,6 @@ api.nvim_create_user_command("AutoSave", function()
       local queued, queue_value = pcall(api.nvim_buf_get_var, buf, "autosave_queued")
 
       if not queued or not queue_value then
-        vim.print("silent w")
         vim.cmd("silent w")
         api.nvim_buf_set_var(buf, "autosave_queued", true)
         vim.notify("Saved at " .. os.date("%H:%M:%S"))

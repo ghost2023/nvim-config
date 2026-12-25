@@ -1,18 +1,6 @@
 local opt = vim.opt -- for conciseness
 
--- Highlight when yanking (copying) text
---  Try it with `yap` in normal mode
---  See `:help vim.highlight.on_yank()`
-vim.api.nvim_create_autocmd("TextYankPost", {
-	desc = "Highlight when yanking (copying) text",
-	group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
-	callback = function()
-		vim.hl.on_yank()
-	end,
-})
-
-vim.opt.fillchars = { eob = " " }
-vim.opt.laststatus = 3
+opt.fillchars = { eob = " ", diff = "╱" }
 -- line numbers
 opt.relativenumber = true -- show relative line numbers
 opt.smoothscroll = true -- smooth scrolling
@@ -33,7 +21,9 @@ opt.expandtab = true -- expand tab to spaces
 opt.autoindent = true -- copy indent from current line when starting new one
 
 -- line wrapping
-opt.wrap = true -- disable line wrapping
+opt.wrap = true -- wrap long lines
+opt.linebreak = true -- ...at word boundaries
+opt.breakindent = true -- ...keeping the indent
 
 -- search settings
 opt.ignorecase = true -- ignore case when searching
@@ -50,7 +40,7 @@ opt.termguicolors = true
 opt.background = "dark" -- colorschemes that can be light or dark will be made dark
 opt.signcolumn = "yes" -- show sign column so that text doesn't shift
 
-vim.opt.updatetime = 450
+opt.updatetime = 250
 
 -- backspace
 opt.backspace = "indent,eol,start" -- allow backspace on indent, end of line or insert mode start position
@@ -77,16 +67,18 @@ if vim.env.WAYLAND_DISPLAY == nil and vim.env.DISPLAY == nil then
 	}
 end
 
+-- reviewing and investigating
+opt.jumpoptions = "view" -- <C-o>/<C-i> restore the scroll position too, not just the line
+opt.diffopt:append("algorithm:histogram") -- diffs that follow how code was really edited
+opt.inccommand = "split" -- preview every :s match before running it
+opt.confirm = true -- ask to save instead of refusing to quit
+opt.virtualedit = "block" -- block selections can extend past the end of a line
+
 -- split windows
 opt.splitright = true -- split vertical window to the right
 opt.splitbelow = true -- split horizontal window to the bottom
 
 -- opt.iskeyword:append("-") -- consider string-string as whole word
-vim.diagnostic.config({
-	virtual_text = true,
-	update_in_insert = false,
-})
-
 opt.whichwrap:append("<,>,[,],h,l")
 
 opt.scrolloff = 8
@@ -102,11 +94,6 @@ opt.guicursor = {
 -- nvim-tree replaces netrw; must be set before plugins load
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
-
-vim.api.nvim_create_autocmd("FileType", {
-	pattern = { "help", "man" },
-	command = "wincmd L", -- move the help/man window to the far right
-})
 
 -- views can only be fully collapsed with the global statusline
 vim.opt.laststatus = 3

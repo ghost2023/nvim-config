@@ -87,8 +87,8 @@ return {
 					lualine_c = {
 						"diagnostics",
 					},
-					lualine_x = {},
-					lualine_y = {},
+					lualine_x = { "diff" },
+					lualine_y = { "branch" },
 					lualine_z = {
 						"tabs",
 					},

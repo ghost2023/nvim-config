@@ -66,22 +66,12 @@ keymap.set("n", "<leader>fs", "<cmd>FzfLua live_grep<CR>", { desc = "Find string
 keymap.set("n", "<leader>fq", "<cmd>FzfLua quickfix<CR>", { desc = "Open quickfix" })
 keymap.set("n", "<leader>fp", "<cmd>FzfLua commands<CR>", { desc = "Open command palette" })
 
--- visual selection search with fzf-lua
-keymap.set("v", "<leader>fs", function()
-	local start = vim.api.nvim_buf_get_mark(0, "<")
-	local stop = vim.api.nvim_buf_get_mark(0, ">")
-	local lines = vim.api.nvim_buf_get_lines(0, start[1] - 1, stop[1], false)
-	if #lines == 0 then
-		return
-	end
-	lines[#lines] = string.sub(lines[#lines], 1, stop[2])
-	lines[1] = string.sub(lines[1], start[2] + 1)
-	require("fzf-lua").live_grep({ search = table.concat(lines, "\n") })
-end, { desc = "Grep for selected text" })
-
--- visual */# to search selection (built-in, no fzf)
-keymap.set("v", "*", [["/y/<C-r>"<CR>]])
-keymap.set("v", "#", [["?y/<C-r>"<CR>]])
+keymap.set("x", "<leader>fs", "<cmd>FzfLua grep_visual<CR>", { desc = "Grep for selected text" })
+keymap.set("n", "<leader>fh", function()
+	require("ghost.hotspots").pick()
+end, { desc = "Most changed files (hotspots)" })
+keymap.set("n", "<leader>fk", "<cmd>FzfLua keymaps<CR>", { desc = "Search all keymaps" })
+keymap.set("n", "<leader>fr", "<cmd>FzfLua oldfiles<CR>", { desc = "Recent files" })
 
 -- lsp symbols
 keymap.set("n", "<leader>ss", "<cmd>FzfLua lsp_live_workspace_symbols<CR>", { desc = "Show LSP symbols" })
@@ -146,13 +136,27 @@ keymap.set("n", "]d", function()
 	vim.diagnostic.jump({ count = 1, float = true })
 end, opts) -- jump to next diagnostic in buffer
 
-opts.desc = "Toggle DBUI"
-keymap.set("n", "<leader>p", "<cmd>Dbee<CR>", opts) -- show documentation for what is under cursor
-
 opts.desc = "Hover Doc"
-vim.keymap.set("n", "K", "<cmd>Lspsaga hover_doc<CR>")
+keymap.set("n", "K", "<cmd>Lspsaga hover_doc<CR>", opts)
 opts.desc = "Restart LSP"
 keymap.set("n", "<leader>ls", ":lsp restart<CR>", opts) -- mapping to restart lsp if necessary
+
+keymap.set("n", "<leader>D", "<cmd>Trouble diagnostics toggle<CR>", { desc = "All diagnostics" })
+
+-- what a function takes, returns, and who uses it, without leaving the line
+keymap.set("n", "<leader>ti", function()
+	vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+end, { desc = "Toggle inline types" })
+keymap.set("n", "<leader>tc", function()
+	vim.lsp.codelens.enable(not vim.lsp.codelens.is_enabled())
+end, { desc = "Toggle reference counts" })
+
+-- Neovim's built-in gra/gri/grn/grr/grt/grx swallow `gr` + motion (ReplaceWithRegister):
+-- `griw` ran "go to implementation". The same actions are on the keys above.
+for _, lhs in ipairs({ "gra", "gri", "grn", "grt", "grx" }) do
+	pcall(keymap.del, "n", lhs)
+	pcall(keymap.del, "x", lhs)
+end
 
 -- file tree
 keymap.set("n", "<M-e>", "<cmd>NvimTreeToggle<CR>", { desc = "Toggle file explorer" }) -- toggle file explorer
@@ -168,7 +172,18 @@ keymap.set("n", "<leader>oi", function()
 	})
 end, opts)
 
-keymap.set("n", "<f3>", "<cmd>MaximizerToggle<CR>", opts)
+-- zoom the current split: opens it in its own tab, and closes that tab again
+opts.desc = "Zoom this split"
+keymap.set("n", "<f3>", function()
+	if vim.t.zoomed then
+		vim.cmd("tabclose")
+	elseif vim.fn.winnr("$") > 1 then
+		vim.cmd("tab split")
+		vim.t.zoomed = true
+	end
+end, opts)
+
+opts.desc = "Terminal"
 keymap.set("n", "<f9>", "<cmd>ToggleTerm direction=float<CR>", opts)
 keymap.set("t", "<f9>", "<cmd>ToggleTerm direction=float<CR>", opts)
 
@@ -177,5 +192,4 @@ vim.api.nvim_set_keymap("s", "<C-d>", "<Plug>luasnip-next-choice", {})
 vim.api.nvim_set_keymap("i", "<C-f>", "<Plug>luasnip-prev-choice", {})
 vim.api.nvim_set_keymap("s", "<C-f>", "<Plug>luasnip-prev-choice", {})
 
-opts.desc = "Show Lspsaga outline"
-vim.api.nvim_set_keymap("n", "<leader>ol", "<cmd>Lspsaga outline<CR>", {})
+keymap.set("n", "<leader>ol", "<cmd>Lspsaga outline<CR>", { desc = "Outline of this file" })

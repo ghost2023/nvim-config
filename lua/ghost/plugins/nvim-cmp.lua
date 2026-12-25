@@ -1,11 +1,4 @@
 return {
-
-	{
-		"saghen/blink.compat",
-		version = "2.*",
-		lazy = true,
-		opts = {},
-	},
 	{
 		"saghen/blink.cmp",
 		event = { "InsertEnter", "CmdlineEnter" },
@@ -118,12 +111,7 @@ return {
 					"buffer",
 					"lazydev",
 				},
-				per_filetype = {
-					sql = { "lsp", "snippets", "dadbod", "dbee", "buffer" },
-				},
 				providers = {
-					dadbod = { name = "Dadbod", module = "vim_dadbod_completion.blink" },
-					dbee = { name = "cmp-dbee", module = "blink.compat.source" },
 					lsp = {
 						score_offset = 1,
 					},
@@ -142,6 +130,4 @@ return {
 		},
 		opts_extend = { "sources.default" },
 	},
-	-- off blink's deps: its setup requires all of nvim-dbee
-	{ "MattiasMTS/cmp-dbee", ft = "sql", opts = {} },
 }

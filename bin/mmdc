@@ -1,0 +1,24 @@
+#!/bin/sh
+# Stand-in for mermaid-cli (which needs a full Chromium): draws with mmdr instead.
+# Neovim appends this folder to the END of PATH, so a real `mmdc` always wins.
+command -v mmdr >/dev/null 2>&1 || {
+	echo "no mermaid renderer: run 'mise use -g github:1jehuang/mermaid-rs-renderer'" >&2
+	exit 127
+}
+theme=default scale=1
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-i) src=$2 ;;
+	-o) out=$2 ;;
+	-t) theme=$2 ;;
+	-s) scale=$2 ;;
+	esac
+	shift
+done
+conf=$(mktemp) || exit 1
+trap 'rm -f "$conf"' EXIT
+echo '{"themeVariables":{"background":"transparent"}}' >"$conf"
+# mmdr has no scale flag, so ask for the natural size and multiply it.
+size=$(mmdr -i "$src" -t "$theme" --size) || exit 1
+dim() { echo "$size" | awk -F'[:,]' -v k="\"$1\"" -v s="$scale" '$1 ~ k { printf "%d", $2 * s; exit }'; }
+mmdr -i "$src" -o "$out" -e png -t "$theme" -c "$conf" -w "$(dim width)" -H "$(dim height)"

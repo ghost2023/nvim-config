@@ -3,22 +3,21 @@ return {
 	event = "UIEnter",
 	branch = "v1",
 	config = function()
-		local colors = require("tokyonight.colors").setup()
+		-- Colours used to come from tokyonight; these are the same values without the plugin.
 		require("scrollbar").setup({
-			handle = {
-				color = colors.bg_highlight,
-			},
+			handle = { color = "#2f334d" },
 			marks = {
-				Search = { color = colors.orange },
-				Error = { color = colors.error },
-				Warn = { color = colors.warning },
-				Info = { color = colors.info },
-				Hint = { color = colors.hint },
-				Misc = { color = colors.purple },
+				Search = { color = "#ff966c" },
+				Error = { color = "#c53b53" },
+				Warn = { color = "#ffc777" },
+				Info = { color = "#0db9d7" },
+				Hint = { color = "#4fd6be" },
+				Misc = { color = "#fca7ea" },
 			},
 		})
 		require("scrollbar.handlers.search").setup({
 			override_lens = function() end,
 		})
+		require("scrollbar.handlers.gitsigns").setup()
 	end,
 }

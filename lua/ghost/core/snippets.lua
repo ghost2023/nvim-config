@@ -125,7 +125,7 @@ local jsx_snippets = {
 	),
 }
 
-ls.add_snippets("javascriptreact", vim.tbl_extend("force", jsx_snippets, {}))
+ls.add_snippets("javascriptreact", jsx_snippets)
 
 local proptype = s(
 	{ trig = "tp", priority = 4000 },
@@ -144,9 +144,8 @@ local proptype = s(
 
 ls.add_snippets(
 	"typescriptreact",
-	vim.tbl_extend("keep", jsx_snippets, {
+	vim.list_extend(vim.list_slice(jsx_snippets), {
 		proptype,
-		cl,
 		s(
 			"trfc",
 			fmt(
@@ -169,7 +168,7 @@ ls.add_snippets(
 							-- jump-indices are local to each snippetNode, so restart at 1.
 							i(1, vim.fn.fnamemodify(vim.fn.expand("%"), ":t:r")),
 						})
-					end, { 1 }),
+					end),
 					i(0),
 					i(2),
 				}

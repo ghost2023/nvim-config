@@ -55,7 +55,7 @@ return {
 			dashboard.button(
 				"e",
 				icon.get("default", "directory") .. " ❯ Open Explorer",
-				"silent NvimTreeToggle<CR>"
+				":silent NvimTreeToggle<CR>"
 			),
 			dashboard.button("f", icon.get("default", "file") .. " ❯ Open File", ":FzfLua files<CR>"),
 			dashboard.button("q", "✕ ❯ Quit Nvim", ":qa<CR>"),

@@ -5,22 +5,30 @@ return {
 		{ "antosha417/nvim-lsp-file-operations", config = true },
 	},
 	config = function()
-		-- import mason-lspconfig
-		local mason_lspconfig = require("mason-lspconfig")
 		local ensure_installed = {
-			-- "ts_ls",
 			"html",
 			"cssls",
 			"tailwindcss",
 			"lua_ls",
-			"gopls",
 			"emmet_ls",
 			"prismals",
+			"jsonls",
+			"yamlls",
+			"eslint",
+			-- TypeScript 7, used when neither the project nor $PATH has it (see `tsc` below)
+			"tsgo",
 		}
+		if vim.fn.executable("go") == 1 then
+			table.insert(ensure_installed, "gopls") -- Mason builds it with go
+		end
 
-		mason_lspconfig.setup({
-			-- list of servers for mason to install
+		require("mason-lspconfig").setup({
 			ensure_installed = ensure_installed,
+			automatic_enable = {
+				-- `tsc` below is the only TypeScript server; never start a second one,
+				-- even on machines where Mason still has these installed
+				exclude = { "ts_ls", "tsgo", "vtsls" },
+			},
 		})
 
 		vim.lsp.config("emmet_ls", {
@@ -31,68 +39,36 @@ return {
 			cmd = { "/usr/lib/qt6/bin/qmlls", "-I", "/usr/lib/qt6/qml" },
 		})
 
-		vim.diagnostic.config({
-			float = { border = "single" },
-		})
-		-- vim.lsp.config("vtsls", {
-		-- 	cmd = { "tsgo", "--lsp", "--stdio" },
-		-- settings = {
-		-- 	["js/ts"] = {
-		-- 		hover = {
-		-- 			maximumLength = 500,
-		-- 		},
-		-- 	},
-		-- },
-		--
-		-- init_options = {
-		-- 	preferences = {
-		-- 		includeInlayParameterNameHints = "all",
-		-- 		includeInlayPropertyDeclarationTypeHints = true,
-		-- 		includeInlayFunctionLikeReturnTypeHints = true,
-		-- 		includeInlayVariableTypeHints = true,
-		-- 	},
-		-- },
-		-- })
-
-		vim.lsp.config("ts_ls", {
-			cmd = { "tsc", "--lsp", "--stdio" },
-			cmd_env = { GOMEMLIMIT = "3GiB", GOGC = "50" },
+		-- TypeScript 7's built-in server. nvim-lspconfig picks the first binary that
+		-- supports it: the project's own, then `tsc` on $PATH, then Mason's `tsgo`.
+		vim.lsp.config("tsc", {
+			capabilities = { experimental = { hoverVerbosityLevel = true } }, -- for ts-expand-hover
 			settings = {
+				["js/ts"] = { maximumHoverLength = 5000 },
 				typescript = {
 					-- The project ships its own oRPC declaration contract (.gen/api),
 					-- so scanning package.json exports and auto-installing @types is
 					-- pure background work.
 					disableAutomaticTypeAcquisition = true,
-					preferences = {
-						includePackageJsonAutoImports = "off",
-					},
-					tsserver = {
-						maxTsServerMemory = 8192,
-						watchOptions = {
-							excludeDirectories = {
-								"**/.gen/**",
-								"**/dist/**",
-								"**/drizzle/**",
-								"**/test-results/**",
-								"**/.fallow/**",
-							},
-						},
-					},
+					preferences = { includePackageJsonAutoImports = "off" },
 				},
 				javascript = {
 					disableAutomaticTypeAcquisition = true,
-					preferences = {
-						includePackageJsonAutoImports = "off",
-					},
+					preferences = { includePackageJsonAutoImports = "off" },
 				},
 			},
 		})
+		vim.lsp.enable("tsc")
 
 		if vim.fn.executable("oxlint") == 1 then
 			vim.lsp.enable("oxlint")
 		end
-		-- vim.lsp.config("tailwindcss", {
-		-- 	filetypes = { "html", "css", "scss", "tsx", "jsx" },
-		-- })
+
+		vim.diagnostic.config({
+			virtual_text = true,
+			update_in_insert = false,
+			severity_sort = true, -- errors before warnings on the same line
+			float = { border = "single", source = "if_many" },
+		})
 	end,
 }

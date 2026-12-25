@@ -177,6 +177,19 @@ function M.lazygit(force)
   end, force)
 end
 
+--- <leader>gd — review uncommitted changes, repo-picked when neither the file nor the cwd is in one
+function M.review(force)
+  if vim.fs.root(0, ".git") then
+    return vim.cmd("Review")
+  end
+  M.with_repo(function(path)
+    if path then
+      vim.cmd.tcd(vim.fn.fnameescape(path))
+    end
+    vim.cmd("Review")
+  end, force)
+end
+
 --- <leader>fa — fzf-lua git_status, repo-picked when cwd isn't one
 function M.git_status(force)
   M.with_repo(function(path)

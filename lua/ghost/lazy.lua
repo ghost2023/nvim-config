@@ -13,16 +13,10 @@ vim.opt.rtp:prepend(lazypath)
 
 require("lazy").setup({ { import = "ghost.plugins" }, { import = "ghost.plugins.lsp" } }, {
 	install = {
-		colorscheme = { "hybrid" },
+		colorscheme = { "material-deep-ocean" },
 	},
 
-	rocks = {
-		hererocks = true,
-	},
-	checker = {
-		enabled = true,
-		notify = false,
-	},
+	rocks = { enabled = false }, -- no plugin here needs luarocks
 	change_detection = {
 		notify = false,
 	},

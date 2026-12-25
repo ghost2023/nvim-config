@@ -1,0 +1,16 @@
+#!/bin/sh
+# Fallback C compiler for machines without gcc/clang (treesitter parsers need one).
+# Neovim appends this folder to the END of PATH, so a real `cc` always wins.
+command -v zig >/dev/null 2>&1 || {
+	echo "no C compiler: install build-essential, or run 'mise use -g zig'" >&2
+	exit 127
+}
+# Drop the target flag: zig names targets differently and already builds for this machine.
+for arg in "$@"; do
+	shift
+	case "$arg" in
+	--target=*) ;;
+	*) set -- "$@" "$arg" ;;
+	esac
+done
+exec zig cc "$@"
