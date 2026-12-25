@@ -44,7 +44,10 @@ return {
 		vim.lsp.config("tsc", {
 			capabilities = { experimental = { hoverVerbosityLevel = true } }, -- for ts-expand-hover
 			settings = {
-				["js/ts"] = { maximumHoverLength = 5000 },
+				["js/ts"] = {
+					maximumHoverLength = 5000,
+					implementationsCodeLens = { enabled = false }, -- "0 implementations" on every method
+				},
 				typescript = {
 					-- The project ships its own oRPC declaration contract (.gen/api),
 					-- so scanning package.json exports and auto-installing @types is
@@ -63,6 +66,9 @@ return {
 		if vim.fn.executable("oxlint") == 1 then
 			vim.lsp.enable("oxlint")
 		end
+
+		require("ghost.reference-counts").setup()
+		require("ghost.watch").setup()
 
 		vim.diagnostic.config({
 			virtual_text = true,
